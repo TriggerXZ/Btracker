@@ -21,15 +21,9 @@ class NotificationService {
       iOS: iosSettings,
     );
 
-    await _notificationsPlugin.initialize(
-      initSettings,
-      onDidReceiveNotificationResponse: _onNotificationTapped,
-    );
+    await _notificationsPlugin.initialize(initSettings);
 
     _isInitialized = true;
-  }
-
-  void _onNotificationTapped(NotificationResponse response) {
   }
 
   Future<bool> requestPermission() async {
@@ -38,6 +32,18 @@ class NotificationService {
     
     if (android != null) {
       final granted = await android.requestNotificationsPermission();
+      return granted ?? false;
+    }
+
+    final ios = _notificationsPlugin
+        .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+    
+    if (ios != null) {
+      final granted = await ios.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
       return granted ?? false;
     }
 
@@ -73,7 +79,7 @@ class NotificationService {
       iOS: iosDetails,
     );
 
-    await _notificationsPlugin.show(id, title, body, details, payload: payload);
+    await _notificationsPlugin.show(id, title, body, payload: payload);
   }
 
   Future<void> cancelNotification(int id) async {
